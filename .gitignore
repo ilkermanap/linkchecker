@@ -1,0 +1,39 @@
+# Binaries
+linkcheck
+linkcheck.exe
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Build outputs
+/dist/
+/build/
+
+# Go
+go/linkcheck
+
+# Python
+python/__pycache__/
+python/*.pyc
+python/*.pyo
+python/.pytest_cache/
+python/.venv/
+python/venv/
+
+# Reports (generated)
+*.json
+*.html
+!go/templates/*.html
+!python/templates/*.html
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db

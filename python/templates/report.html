@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link Check Report - {{ base_url }}</title>
+    <style>
+        :root {
+            --bg-color: #f5f5f5;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --text-muted: #666666;
+            --border-color: #e0e0e0;
+            --success-color: #22c55e;
+            --error-color: #ef4444;
+            --warning-color: #f59e0b;
+            --info-color: #3b82f6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .meta {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .stat-card h3 {
+            font-size: 14px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: 700;
+        }
+
+        .stat-card.error .value {
+            color: var(--error-color);
+        }
+
+        .stat-card.success .value {
+            color: var(--success-color);
+        }
+
+        .section {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .section h2 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge.error {
+            background: #fef2f2;
+            color: var(--error-color);
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .filter-btn {
+            padding: 10px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            background: var(--bg-color);
+        }
+
+        .filter-btn.active {
+            background: var(--info-color);
+            color: white;
+            border-color: var(--info-color);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px;
+            background: var(--bg-color);
+            border-bottom: 2px solid var(--border-color);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: top;
+        }
+
+        tr:hover {
+            background: #fafafa;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .status.ok {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status.broken {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .status.timeout {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .status.error {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .type-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            text-transform: uppercase;
+            background: #e0e7ff;
+            color: #4338ca;
+        }
+
+        .url-cell {
+            word-break: break-all;
+            max-width: 400px;
+        }
+
+        .url-cell a {
+            color: var(--info-color);
+            text-decoration: none;
+        }
+
+        .url-cell a:hover {
+            text-decoration: underline;
+        }
+
+        .source-cell {
+            color: var(--text-muted);
+            font-size: 12px;
+            word-break: break-all;
+        }
+
+        .error-cell {
+            color: var(--error-color);
+            font-size: 12px;
+        }
+
+        .broken-card {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--error-color);
+            border-radius: 8px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .broken-card-header {
+            padding: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .broken-url {
+            font-weight: 600;
+            word-break: break-all;
+            color: var(--error-color);
+        }
+
+        .broken-details {
+            padding: 0 16px 16px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 12px;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .detail-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+        }
+
+        .detail-value {
+            font-size: 13px;
+            word-break: break-all;
+        }
+
+        .detail-value.code {
+            font-family: monospace;
+            background: var(--bg-color);
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+
+        .line-badge {
+            display: inline-block;
+            background: #fef3c7;
+            color: #d97706;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 48px;
+            color: var(--text-muted);
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-top: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Link Check Report</h1>
+            <p class="meta">
+                <strong>URL:</strong> {{ base_url }}<br>
+                <strong>Generated:</strong> {{ generated_at }}
+            </p>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Pages Crawled</h3>
+                <div class="value">{{ stats.total_pages }}</div>
+            </div>
+            <div class="stat-card">
+                <h3>Links Checked</h3>
+                <div class="value">{{ stats.checked_links }}</div>
+            </div>
+            <div class="stat-card {% if stats.broken_links > 0 %}error{% else %}success{% endif %}">
+                <h3>Broken Links</h3>
+                <div class="value">{{ stats.broken_links }}</div>
+            </div>
+            <div class="stat-card {% if stats.success_rate|float >= 95 %}success{% endif %}">
+                <h3>Success Rate</h3>
+                <div class="value">{{ stats.success_rate }}%</div>
+            </div>
+            <div class="stat-card">
+                <h3>Duration</h3>
+                <div class="value">{{ stats.duration }}s</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>
+                Broken Links
+                <span class="badge error">{{ broken_links|length }}</span>
+            </h2>
+
+            {% if broken_links %}
+            <div class="controls">
+                <input type="text" class="search-box" id="brokenSearch" placeholder="Search broken links...">
+            </div>
+
+            <div id="brokenList">
+                {% for link in broken_links %}
+                <div class="broken-card" data-search="{{ link.url }} {{ link.source_page }} {{ link.html_tag | e }}">
+                    <div class="broken-card-header">
+                        <div>
+                            <span class="status {{ link.status }}">{{ link.status_code or link.status }}</span>
+                            <span class="type-badge">{{ link.link_type }}</span>
+                            {% if link.line_number %}
+                            <span class="line-badge">Line {{ link.line_number }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="broken-url">
+                            <a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.url }}</a>
+                        </div>
+                    </div>
+
+                    <div class="broken-details">
+                        <div class="detail-item">
+                            <span class="detail-label">Source Page</span>
+                            <span class="detail-value">
+                                <a href="{{ link.source_page }}" target="_blank">{{ link.source_page }}</a>
+                            </span>
+                        </div>
+
+                        <div class="detail-item">
+                            <span class="detail-label">Element</span>
+                            <span class="detail-value">
+                                &lt;{{ link.tag_name }}&gt; [{{ link.attribute }}]
+                            </span>
+                        </div>
+
+                        {% if link.element_id %}
+                        <div class="detail-item">
+                            <span class="detail-label">Element ID</span>
+                            <span class="detail-value">#{{ link.element_id }}</span>
+                        </div>
+                        {% endif %}
+
+                        {% if link.element_classes %}
+                        <div class="detail-item">
+                            <span class="detail-label">CSS Classes</span>
+                            <span class="detail-value">.{{ link.element_classes | replace(' ', ' .') }}</span>
+                        </div>
+                        {% endif %}
+
+                        {% if link.anchor_text %}
+                        <div class="detail-item">
+                            <span class="detail-label">Link Text</span>
+                            <span class="detail-value">{{ link.anchor_text }}</span>
+                        </div>
+                        {% endif %}
+
+                        {% if link.parent_context %}
+                        <div class="detail-item">
+                            <span class="detail-label">Parent Element</span>
+                            <span class="detail-value">{{ link.parent_context | e }}</span>
+                        </div>
+                        {% endif %}
+
+                        {% if link.error %}
+                        <div class="detail-item">
+                            <span class="detail-label">Error</span>
+                            <span class="detail-value error-cell">{{ link.error }}</span>
+                        </div>
+                        {% endif %}
+
+                        {% if link.html_tag %}
+                        <div class="detail-item" style="grid-column: 1 / -1;">
+                            <span class="detail-label">HTML Tag</span>
+                            <span class="detail-value code">{{ link.html_tag | e }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <p>No broken links found. All links are working correctly.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="section">
+            <h2>All Links <span class="badge">{{ all_links|length }}</span></h2>
+
+            <div class="controls">
+                <input type="text" class="search-box" id="allSearch" placeholder="Search all links...">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="page">Pages</button>
+                <button class="filter-btn" data-filter="image">Images</button>
+                <button class="filter-btn" data-filter="css">CSS</button>
+                <button class="filter-btn" data-filter="script">Scripts</button>
+            </div>
+
+            <table id="allTable">
+                <thead>
+                    <tr>
+                        <th>Status</th>
+                        <th>Type</th>
+                        <th>Response Time</th>
+                        <th>URL</th>
+                        <th>Source Page</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for link in all_links %}
+                    <tr data-type="{{ link.link_type }}">
+                        <td>
+                            <span class="status {% if link.is_broken %}broken{% else %}ok{% endif %}">
+                                {{ link.status_code or link.status }}
+                            </span>
+                        </td>
+                        <td><span class="type-badge">{{ link.link_type }}</span></td>
+                        <td>{{ link.response_time }}s</td>
+                        <td class="url-cell">
+                            <a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.url }}</a>
+                        </td>
+                        <td class="url-cell source-cell">{{ link.source_page }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <footer>
+            Generated by LinkChecker
+        </footer>
+    </div>
+
+    <script>
+        // Search functionality for tables
+        function setupTableSearch(inputId, tableId) {
+            const input = document.getElementById(inputId);
+            const table = document.getElementById(tableId);
+            if (!input || !table) return;
+
+            input.addEventListener('input', function() {
+                const filter = this.value.toLowerCase();
+                const rows = table.querySelectorAll('tbody tr');
+
+                rows.forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(filter) ? '' : 'none';
+                });
+            });
+        }
+
+        // Search functionality for broken links cards
+        function setupCardSearch(inputId, containerId) {
+            const input = document.getElementById(inputId);
+            const container = document.getElementById(containerId);
+            if (!input || !container) return;
+
+            input.addEventListener('input', function() {
+                const filter = this.value.toLowerCase();
+                const cards = container.querySelectorAll('.broken-card');
+
+                cards.forEach(card => {
+                    const text = card.textContent.toLowerCase();
+                    const searchData = (card.dataset.search || '').toLowerCase();
+                    const match = text.includes(filter) || searchData.includes(filter);
+                    card.style.display = match ? '' : 'none';
+                });
+            });
+        }
+
+        setupCardSearch('brokenSearch', 'brokenList');
+        setupTableSearch('allSearch', 'allTable');
+
+        // Filter buttons
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const filter = this.dataset.filter;
+                const table = document.getElementById('allTable');
+                const rows = table.querySelectorAll('tbody tr');
+
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+
+                rows.forEach(row => {
+                    if (filter === 'all' || row.dataset.type === filter) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
